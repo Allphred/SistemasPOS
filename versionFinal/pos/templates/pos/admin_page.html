@@ -1,0 +1,182 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administración - Sistema POS</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+    <style>
+        .admin-container { max-width: 1200px; margin: 40px auto; background: #fff; border-radius: 12px; box-shadow: 0 2px 8px #eee; padding: 32px; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 24px; }
+        .tab-btn {
+            background: #4CAF50; color: #fff; border: none; border-radius: 6px; padding: 10px 24px;
+            cursor: pointer; font-weight: bold; font-size: 16px;
+        }
+        .tab-btn.active { background: #388E3C; }
+        .admin-section { display: none; }
+        .admin-section.active { display: block; }
+        .admin-section h2 { color: #4CAF50; margin-bottom: 18px; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
+        th, td { padding: 10px; border-bottom: 1px solid #ddd; }
+        th { background: #f5f5f5; text-align: left; }
+        .print-btn { background: #4CAF50; color: #fff; border: none; border-radius: 6px; padding: 8px 18px; cursor: pointer; font-weight: bold; margin-left: auto; display: flex; align-items: center; gap: 6px; }
+        .print-btn:hover { background: #388E3C; }
+        @media print {
+            .print-btn, .tabs { display: none !important; }
+            .admin-container { box-shadow: none; padding: 0; }
+        }
+    </style>
+    <script>
+        function showSection(section) {
+            document.querySelectorAll('.admin-section').forEach(s => s.classList.remove('active'));
+            document.getElementById(section).classList.add('active');
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(section + 'Btn').classList.add('active');
+        }
+        function printSection(sectionId) {
+            var printContents = document.getElementById(sectionId).innerHTML;
+            var originalContents = document.body.innerHTML;
+            document.body.innerHTML = printContents;
+            window.print();
+            document.body.innerHTML = originalContents;
+            location.reload();
+        }
+        window.onload = function() {
+            showSection('pedidosSection');
+        }
+    </script>
+</head>
+<body>
+    <div class="admin-container">
+        <div class="tabs">
+            <button id="pedidosSectionBtn" class="tab-btn" onclick="showSection('pedidosSection')"><i class="bi bi-clock-history"></i> Historial de ordenes</button>
+            <button id="inventarioSectionBtn" class="tab-btn" onclick="showSection('inventarioSection')"><i class="bi bi-box-seam"></i> Inventario</button>
+            <button id="ventasSectionBtn" class="tab-btn" onclick="showSection('ventasSection')"><i class="bi bi-bar-chart-line"></i> Ventas</button>
+             <a href="/admin/" target="_blank" class="tab-btn" style="text-decoration:none; display:flex; align-items:center;">
+                <i class="bi bi-person-badge"></i>&nbsp;Administrar datos
+            </a>
+            <a href="/pos/" target="_blank" class="tab-btn" style="text-decoration:none; display:flex; align-items:center;">
+                <i class="bi bi-shop"></i>&nbsp;Interfaz POS
+            </a>
+            
+        </div>
+        <!-- Historial de ordenes -->
+        <div class="admin-section" id="pedidosSection">
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                <h2><i class="bi bi-clock-history"></i> Historial de ordenes</h2>
+                <button class="print-btn" onclick="printSection('pedidosSection')"><i class="bi bi-printer"></i> Imprimir</button>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Pedido</th>
+                        <th>Cliente</th>
+                        <th>Fecha</th>
+                        <th>Productos</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for pedido in pedidos %}
+                    <tr>
+                        <td>#{{ pedido.id }}</td>
+                        <td>
+                            {% if pedido.cliente %}
+                                {% if pedido.cliente.nombre == "Cliente" and pedido.cliente.apellidos == "general" %}
+                                    <span style="color: #888;">Cliente general</span>
+                                {% else %}
+                                    {{ pedido.cliente.nombre }} {{ pedido.cliente.apellidos }}
+                                {% endif %}
+                            {% else %}
+                                <span style="color: #888;">Sin cliente</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ pedido.fecha_orden|date:"Y-m-d H:i" }}</td>
+                        <td>
+                            {% for detalle in pedido.detalles.all %}
+                                {{ detalle.cantidad }} x {{ detalle.producto.nombre }}<br>
+                            {% endfor %}
+                        </td>
+                        <td>${{ pedido.total }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" style="text-align:center; color:#888;">No hay pedidos registrados.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Reporte de inventario -->
+        <div class="admin-section" id="inventarioSection">
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                <h2><i class="bi bi-box-seam"></i> Reporte de inventario</h2>
+                <button class="print-btn" onclick="printSection('inventarioSection')"><i class="bi bi-printer"></i> Imprimir</button>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Producto</th>
+                        <th>Categoría</th>
+                        <th>Cantidad</th>
+                        <th>Valor</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for producto in productos %}
+                    <tr>
+                        <td>{{ producto.id }}</td>
+                        <td>{{ producto.nombre }}</td>
+                        <td>{% if producto.categoria %}{{ producto.categoria.nombre }}{% else %}-{% endif %}</td>
+                        <td>{{ producto.stock }}</td>
+                        <td>${{ producto.precio|floatformat:2 }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" style="text-align:center; color:#888;">No hay productos en inventario.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Reporte de ventas -->
+        <div class="admin-section" id="ventasSection">
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                <h2><i class="bi bi-bar-chart-line"></i> Reporte de ventas</h2>
+                <button class="print-btn" onclick="printSection('ventasSection')"><i class="bi bi-printer"></i> Imprimir</button>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Producto</th>
+                        <th>Cantidad vendida</th>
+                        <th>Total</th>
+                        <th>Fecha</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for venta in ventas %}
+                    <tr>
+                        <td>{{ venta.producto.id }}</td>
+                        <td>{{ venta.producto.nombre }}</td>
+                        <td>{{ venta.cantidad_vendida }}</td>
+                        <td>${{ venta.total|floatformat:2 }}</td>
+                        <td>
+                            {% if venta.fecha %}
+                                {{ venta.fecha|date:"Y-m-d" }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" style="text-align:center; color:#888;">No hay ventas registradas.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</body>
+</html>

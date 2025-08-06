@@ -1,0 +1,170 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Factura</title>
+    <style>
+        /* --- Estilos para el nuevo formato de factura --- */
+.invoice-box {
+    max-width: 800px;
+    margin: 40px auto;
+    padding: 30px;
+    border: 1px solid #eee;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.15);
+    font-family: 'Courier New', Courier, monospace; /* Usamos una fuente monoespacio */
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.invoice-box table {
+    width: 100%;
+    line-height: inherit;
+    text-align: left;
+    border-collapse: collapse;
+}
+
+.invoice-box table td, .invoice-box table th {
+    padding: 8px;
+    vertical-align: top;
+}
+
+.invoice-box table tr.heading td,
+.invoice-box table tr.heading th {
+    background: #eee;
+    border-bottom: 1px solid #ddd;
+    font-weight: bold;
+    text-align: left;
+}
+
+.invoice-box table tr.item td {
+    border-bottom: 1px solid #eee;
+}
+
+.invoice-box table tr.total td {
+    border-top: 2px solid #eee;
+    font-weight: bold;
+    text-align: right;
+}
+
+/* Estilos para el encabezado */
+.invoice-box .header-section {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.invoice-box .header-title {
+    font-size: 24px;
+    font-weight: bold;
+    margin: 0;
+}
+
+.invoice-box .header-subtitle {
+    font-size: 18px;
+    font-weight: normal;
+    margin: 5px 0 0;
+}
+
+.invoice-box .header-date {
+    font-size: 14px;
+    margin: 5px 0 0;
+}
+
+/* Estilos para la sección de información del usuario */
+.invoice-box .user-info-section {
+    float: right;
+    width: 50%;
+    text-align: right;
+    margin-bottom: 20px;
+}
+
+.invoice-box .user-info-section p {
+    margin: 0;
+    line-height: 1.5;
+}
+
+.clearfix {
+    clear: both;
+}
+
+/* Alineación de columnas de la tabla */
+.invoice-box table tr.heading td:nth-child(1),
+.invoice-box table tr.item td:nth-child(1) { width: 10%; } /* Código */
+
+.invoice-box table tr.heading td:nth-child(2),
+.invoice-box table tr.item td:nth-child(2) { width: 40%; } /* Producto */
+
+.invoice-box table tr.heading td:nth-child(3),
+.invoice-box table tr.item td:nth-child(3) { width: 15%; text-align: center; } /* Cantidad */
+
+.invoice-box table tr.heading td:nth-child(4),
+.invoice-box table tr.item td:nth-child(4) { width: 15%; text-align: right; } /* Precio */
+
+.invoice-box table tr.heading td:nth-child(5),
+.invoice-box table tr.item td:nth-child(5) { width: 20%; text-align: right; } /* Total */
+
+.invoice-box table tfoot tr.total td {
+    text-align: right;
+    padding-top: 10px;
+}
+    </style>
+</head>
+<body>
+    <div class="invoice-box">
+        <div class="header-section">
+            <h1 class="header-title">Cafetería</h1>
+            <h2 class="header-subtitle">Factura de pedido</h2>
+        </div>
+
+        <div class="user-info-section">
+            <p>
+                <strong>Cliente:</strong>
+                {% if orden.cliente.nombre == "Cliente" and orden.cliente.apellidos == "general" %}
+                    general
+                {% else %}
+                    {{ orden.cliente.nombre }} {{ orden.cliente.apellidos }}
+                {% endif %}
+            </p>
+            <p><strong>Fecha:</strong> {{ orden.fecha_orden|date:"d/m/Y" }}</p>
+            <p><strong>Factura No. </strong>{{ orden.id }}</p>
+            <p><strong>Página:</strong> 1/1</p>
+        </div>
+
+        <div class="clearfix"></div>
+
+        <table>
+            <thead>
+                <tr class="heading">
+                    <td>Código</td>
+                    <td>Producto</td>
+                    <td>Cantidad</td>
+                    <td>Precio</td>
+                    <td>Total</td>
+                </tr>
+            </thead>
+            <tbody>
+                {% for detalle in detalles %}
+                <tr class="item">
+                    <td>{{ detalle.producto.id }}</td>
+                    <td>{{ detalle.producto.nombre }}</td>
+                    <td>{{ detalle.cantidad }}</td>
+                    <td>RD${{ detalle.precio_unitario|floatformat:2 }}</td>
+                    <td>RD${{ detalle.total|floatformat:2 }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr class="total">
+                    <td colspan="4"></td>
+                    <td><strong>Total:</strong> RD${{ orden.total|floatformat:2 }}</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</body>
+<script>
+    window.onload = function() {
+        window.print();
+    }
+</script>
+</html>
